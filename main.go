@@ -30,11 +30,6 @@ type Config struct {
 	CertificatePassphrase  string
 	ProvisioningProfileURL string
 
-	InstallDefaults               string
-	DefaultCertificateURL         string
-	DefaultCertificatePassphrase  string
-	DefaultProvisioningProfileURL string
-
 	KeychainPath     string
 	KeychainPassword string
 
@@ -47,11 +42,6 @@ func createConfigFromEnvs() Config {
 		CertificateURL:         os.Getenv("certificate_url"),
 		CertificatePassphrase:  os.Getenv("certificate_passphrase"),
 		ProvisioningProfileURL: os.Getenv("provisioning_profile_url"),
-
-		InstallDefaults:               os.Getenv("install_defaults"),
-		DefaultCertificateURL:         os.Getenv("default_certificate_url"),
-		DefaultCertificatePassphrase:  os.Getenv("default_certificate_passphrase"),
-		DefaultProvisioningProfileURL: os.Getenv("default_provisioning_profile_url"),
 
 		KeychainPath:     os.Getenv("keychain_path"),
 		KeychainPassword: os.Getenv("keychain_password"),
@@ -115,11 +105,6 @@ func (c Config) print(logger log.Logger) {
 	logger.Printf(" - CertificatePassphrase: %s", secureInput(c.CertificatePassphrase))
 	logger.Printf(" - ProvisioningProfileURL: %s", secureInput(c.ProvisioningProfileURL))
 
-	logger.Printf(" - InstallDefaults: %s", c.InstallDefaults)
-	logger.Printf(" - DefaultCertificateURL: %s", secureInput(c.DefaultCertificateURL))
-	logger.Printf(" - DefaultCertificatePassphrase: %s", secureInput(c.DefaultCertificatePassphrase))
-	logger.Printf(" - DefaultProvisioningProfileURL: %s", secureInput(c.DefaultProvisioningProfileURL))
-
 	logger.Printf(" - KeychainPath: %s", c.KeychainPath)
 	logger.Printf(" - KeychainPassword: %s", secureInput(c.KeychainPassword))
 	logger.Printf(" - DeduplicateCertificates: %t", c.DeduplicateCertificates)
@@ -133,24 +118,7 @@ func validateNotEmpty(value string) error {
 	return nil
 }
 
-func validateWithOptions(value string, options ...string) error {
-	if err := validateNotEmpty(value); err != nil {
-		return err
-	}
-	for _, option := range options {
-		if option == value {
-			return nil
-		}
-	}
-
-	return fmt.Errorf("invalid parameter: %s, available: %v", value, options)
-}
-
 func (c Config) validate() error {
-	if err := validateWithOptions(c.InstallDefaults, "yes", "no"); err != nil {
-		return fmt.Errorf("issue with input InstallDefaults: %s", err)
-	}
-
 	if err := validateNotEmpty(c.KeychainPath); err != nil {
 		return fmt.Errorf("issue with input KeychainPath: %s", err)
 	}
@@ -278,14 +246,6 @@ func main() {
 		}
 	}
 
-	if configs.DefaultCertificateURL != "" && configs.InstallDefaults == "yes" {
-		logger.Printf("Default Certificate given")
-		certificateURLPassphraseMap = append(certificateURLPassphraseMap, certdownloader.CertificateAndPassphrase{
-			URL:        configs.DefaultCertificateURL,
-			Passphrase: configs.DefaultCertificatePassphrase,
-		})
-	}
-
 	certificateCount := len(certificateURLPassphraseMap)
 	logger.Printf("Provided Certificate count: %d", certificateCount)
 
@@ -295,11 +255,6 @@ func main() {
 
 	// Collect Provisioning Profiles
 	provisioningProfileURLs := splitAndTrimSpace(configs.ProvisioningProfileURL, "|")
-
-	if configs.DefaultProvisioningProfileURL != "" && configs.InstallDefaults == "yes" {
-		logger.Printf("Default Provisioning Profile given")
-		provisioningProfileURLs = append(provisioningProfileURLs, configs.DefaultProvisioningProfileURL)
-	}
 
 	profileCount := len(provisioningProfileURLs)
 	logger.Printf("Provided Provisioning Profile count: %d", profileCount)
